@@ -1,1 +1,1972 @@
-<h1>EMPRESA JCATORCENO</h1>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JCATORCENO. | Ingeniería y Construcción</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg-base: #0d1015;
+      --bg-surface: #131820;
+      --bg-surface-hover: #181f2a;
+      --text-main: #f4f5f7;
+      --text-muted: #9aa3b2;
+      --accent: #d97706;
+      --accent-bright: #fbbf24;
+      --accent-hover: #b45309;
+      --border: rgba(255, 255, 255, 0.1);
+      --radius: 8px;
+      --header-height: 76px;
+      --ease-arqup: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-base);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Preloader arquitectónico (4 segundos) con fondo de arquitectura y paisaje */
+    .arqup-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: #0b0e14;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem 11vh;
+      text-align: center;
+      transition: opacity 0.75s var(--ease-arqup), visibility 0.75s var(--ease-arqup);
+    }
+
+    .arqup-preloader-bg {
+      position: absolute;
+      inset: -4%;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(251, 191, 36, 0.12), transparent 58%),
+        linear-gradient(180deg, rgba(9, 12, 17, 0.72) 0%, rgba(11, 14, 20, 0.84) 55%, rgba(8, 10, 15, 0.94) 100%),
+        url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1800&q=85") center/cover no-repeat;
+      animation: arqupPreloaderBgPan 4.5s ease-out forwards;
+    }
+
+    @keyframes arqupPreloaderBgPan {
+      0% { transform: scale(1.08) translateY(8px); }
+      100% { transform: scale(1) translateY(-6px); }
+    }
+
+    .arqup-preloader-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.95rem;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .arqup-preloader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .arqup-preloader-logo {
+      max-width: 300px;
+      max-height: 190px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.75));
+      animation: arqupLogoEntrance 1.2s var(--ease-arqup) both, arqupLogoPulse 2s ease-in-out 1.2s infinite alternate;
+    }
+
+    @keyframes arqupLogoEntrance {
+      from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes arqupLogoPulse {
+      from { transform: scale(0.98); filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.7)); }
+      to { transform: scale(1.03); filter: drop-shadow(0 14px 32px rgba(251, 191, 36, 0.22)); }
+    }
+
+    .arqup-preloader-caption {
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+    }
+
+    .arqup-loader-wrapper {
+      width: min(320px, 78vw);
+      margin-top: 0.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .arqup-loader-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      border-radius: 999px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .arqup-loader-bar {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 75%, #fffbeb 100%);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+      transition: transform 4s linear;
+    }
+
+    .arqup-loader-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(244, 245, 247, 0.72);
+    }
+
+    .arqup-preloader.charging .arqup-loader-bar {
+      transform: scaleX(1);
+    }
+
+    /* Animaciones de entrada estilo ARQUP */
+    @keyframes arqupKenBurns {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.06); }
+    }
+
+    @keyframes modalCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .hero-anim-item {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 1.1s var(--ease-arqup), transform 1.1s var(--ease-arqup);
+    }
+
+    body.page-loaded .hero-anim-item {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    body.page-loaded .hero-anim-item.delay-1 { transition-delay: 0.25s; }
+    body.page-loaded .hero-anim-item.delay-2 { transition-delay: 0.5s; }
+    body.page-loaded .hero-anim-item.delay-3 { transition-delay: 0.75s; }
+    body.page-loaded .hero-anim-item.delay-4 { transition-delay: 1s; }
+
+    .reveal-arqup {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.75s var(--ease-arqup), transform 0.75s var(--ease-arqup);
+    }
+
+    .reveal-arqup.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Encabezado siempre visible sobre las ventanas modales */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      background: rgba(13, 16, 21, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.25s ease;
+    }
+
+    .nav-container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0.8rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 1.05rem;
+      color: #ffffff;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Logo siempre visible y adaptado al cambiar de pestaña o tamaño */
+    .brand-logo {
+      height: 48px;
+      width: auto;
+      max-width: 150px;
+      background: transparent;
+      object-fit: contain;
+      display: block !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1.45rem;
+      flex-wrap: wrap;
+    }
+
+    nav a,
+    .nav-link-btn {
+      position: relative;
+      background: none;
+      border: none;
+      padding: 0.15rem 0;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      color: #cbd2dc;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      transition: color 0.2s ease;
+    }
+
+    nav a::after,
+    .nav-link-btn::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -3px;
+      width: 0;
+      height: 2px;
+      background: var(--accent-bright);
+      transition: width 0.28s var(--ease-arqup);
+    }
+
+    nav a:hover,
+    .nav-link-btn:hover,
+    .nav-link-btn.active-tab {
+      color: var(--accent-bright);
+    }
+
+    nav a:hover::after,
+    .nav-link-btn:hover::after,
+    .nav-link-btn.active-tab::after {
+      width: 100%;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.25s var(--ease-arqup);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.28);
+    }
+
+    .btn-subtle {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-subtle:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #e5e7eb;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent-bright);
+      color: var(--accent-bright);
+      transform: translateY(-2px);
+    }
+
+    /* Portada limpia con movimiento ambiental sutil */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: calc(100vh - var(--header-height));
+      display: flex;
+      align-items: center;
+      padding: 4.5rem 1.75rem;
+    }
+
+    .hero-bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, rgba(13, 16, 21, 0.78), rgba(13, 16, 21, 0.94)),
+                  url("https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat;
+      animation: arqupKenBurns 18s ease-in-out infinite alternate;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-content {
+      flex: 1 1 540px;
+    }
+
+    .eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-bright);
+      margin-bottom: 0.85rem;
+      display: block;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      max-width: 740px;
+      margin-bottom: 1.1rem;
+      color: #ffffff;
+    }
+
+    .hero p {
+      color: #c5ccd6;
+      font-size: 1rem;
+      max-width: 580px;
+      margin-bottom: 1.85rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .hero-socials {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-top: 1.4rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-socials span {
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-right: 0.2rem;
+    }
+
+    .social-link {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      text-decoration: none;
+      transition: all 0.25s var(--ease-arqup);
+    }
+
+    .social-link:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .social-link svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .hero-logo-transparent {
+      background: transparent;
+      padding: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 330px;
+      flex-shrink: 0;
+    }
+
+    .hero-logo {
+      width: 100%;
+      max-width: 310px;
+      height: auto;
+      background: transparent;
+      object-fit: contain;
+      display: block !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+
+    .subblock {
+      margin-top: 1.5rem;
+    }
+
+    .subblock:first-of-type {
+      margin-top: 0;
+    }
+
+    .subblock-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 0.55rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .subblock-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .subblock-meta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent-bright);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* Dos fotos amplias que ocupan casi toda la pantalla por debajo de la cabecera */
+    .active-projects-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .project-card-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.15rem 1.25rem 1.25rem;
+      gap: 0.85rem;
+      background: linear-gradient(180deg, rgba(22, 28, 38, 0.96) 0%, rgba(13, 17, 23, 0.99) 100%);
+      border-color: rgba(251, 191, 36, 0.22);
+    }
+
+    .project-top-info h3 {
+      font-size: 1.02rem;
+      line-height: 1.28;
+      margin-bottom: 0.25rem;
+    }
+
+    .project-top-info p {
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+
+    .project-card-side .project-media-wrap {
+      width: 100%;
+      height: 54vh;
+      min-height: 360px;
+      max-height: 60vh;
+      border: 1px solid rgba(251, 191, 36, 0.26);
+      border-radius: 8px;
+      background: #07090d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55rem;
+      overflow: hidden;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .project-card-side .project-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      border-radius: 6px;
+    }
+
+    .project-footer-side {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .project-footer-meta {
+      font-size: 0.8rem;
+      color: #c5ccd6;
+    }
+
+    .project-footer-meta strong {
+      color: #ffffff;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .stat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.35rem;
+      transition: transform 0.3s var(--ease-arqup), border-color 0.3s ease;
+    }
+
+    .stat-box:hover {
+      transform: translateY(-3px);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent-bright);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin-top: 0.25rem;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.32s var(--ease-arqup);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+    }
+
+    /* Tarjetas de Servicios con fotografía integrada de fondo y texto encima */
+    .service-bg-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 255px;
+      padding: 1.65rem;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .service-bg-media {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.55s var(--ease-arqup), filter 0.4s ease;
+      z-index: 0;
+    }
+
+    .service-bg-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(10, 13, 18, 0.62) 0%,
+        rgba(10, 13, 18, 0.84) 55%,
+        rgba(8, 10, 15, 0.94) 100%
+      );
+    }
+
+    .service-bg-card:hover .service-bg-media {
+      transform: scale(1.06);
+      filter: brightness(1.06);
+    }
+
+    .service-bg-content {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .service-bg-card h3 {
+      font-size: 1.15rem;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .service-bg-card p {
+      color: #d6dde7;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-backdrop.open .modal-animated-card {
+      animation: modalCardIn 0.55s var(--ease-arqup) both;
+    }
+
+    .card:hover {
+      background: var(--bg-surface-hover);
+      border-color: rgba(251, 191, 36, 0.45);
+      transform: translateY(-3px);
+    }
+
+    .card-kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-bright);
+      margin-bottom: 0.25rem;
+      display: block;
+    }
+
+    .member-header {
+      display: flex;
+      align-items: center;
+      gap: 0.95rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .avatar-bubble {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      background: #1a212c;
+      flex-shrink: 0;
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 0.25rem;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.91rem;
+    }
+
+    .meta-list {
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.84rem;
+      color: #d0d6e0;
+    }
+
+    .meta-list div {
+      margin-top: 0.25rem;
+    }
+
+    .meta-list a {
+      color: var(--accent-bright);
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    .meta-list a:hover {
+      text-decoration: underline;
+    }
+
+    /* Portafolio de obras */
+    .project-card {
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+
+    .project-media-wrap {
+      width: 100%;
+      height: 225px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      background: #0d1117;
+    }
+
+    .project-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transition: transform 0.45s var(--ease-arqup);
+    }
+
+    .project-card:hover .project-thumb {
+      transform: scale(1.03);
+    }
+
+    .project-body {
+      padding: 1.5rem 1.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 1rem;
+      min-width: 0;
+    }
+
+    .project-gallery-switch {
+      display: inline-flex;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+
+    .gallery-pill {
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #d1d5db;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .gallery-pill.active,
+    .gallery-pill:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-bright);
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.9rem;
+      padding: 0.2rem 0;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.2s var(--ease-arqup), color 0.2s ease;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+      transform: translateX(3px);
+    }
+
+    /* Ubicación */
+    .location-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 1.5rem;
+      align-items: stretch;
+    }
+
+    .map-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: #10141b;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .map-mode-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .map-toggle-group {
+      display: inline-flex;
+      gap: 0.4rem;
+    }
+
+    .map-tab {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d1d5db;
+      cursor: pointer;
+    }
+
+    .map-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #mapaSatelitalModal {
+      width: 100%;
+      height: 380px;
+      z-index: 1;
+    }
+
+    .location-info {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .location-info h3 {
+      color: #ffffff;
+      font-size: 1.12rem;
+    }
+
+    .location-info p {
+      color: var(--text-muted);
+      font-size: 0.91rem;
+    }
+
+    .location-address-box {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--accent);
+      padding: 0.85rem 1rem;
+      margin: 0.85rem 0;
+    }
+
+    .location-address-box strong {
+      display: block;
+      font-size: 0.98rem;
+      color: #ffffff;
+    }
+
+    .location-address-box span {
+      font-size: 0.86rem;
+      color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    .location-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    /* Footer estructurado estilo estudio */
+    footer {
+      background: #090b0e;
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.75rem;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-brand strong {
+      display: block;
+      color: #ffffff;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.2rem;
+    }
+
+    /* Modal animado por debajo de la barra superior para conservar logo y pestañas visibles */
+    .modal-backdrop {
+      position: fixed;
+      top: var(--header-height);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(5, 8, 12, 0.86);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 0.75rem 0.9rem 1rem;
+      overflow-y: auto;
+      z-index: 120;
+      transition: opacity 0.4s var(--ease-arqup), visibility 0.4s var(--ease-arqup);
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-window {
+      background: #141920;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      max-height: calc(100vh - var(--header-height) - 1.5rem);
+      overflow-y: auto;
+      padding: 1.5rem;
+      transform: translateY(28px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.52s var(--ease-arqup), opacity 0.45s var(--ease-arqup);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-backdrop.open .modal-window {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-window.modal-seccion-wide {
+      max-width: 98vw;
+      width: 98vw;
+      padding: 1.15rem 1.35rem 1.35rem;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+      transition: background 0.2s ease, transform 0.25s var(--ease-arqup);
+    }
+
+    .close-btn:hover {
+      background: var(--accent);
+      transform: rotate(90deg);
+    }
+
+    .form-group {
+      margin-bottom: 0.9rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: #e5e7eb;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0d1117;
+      color: #ffffff;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-bg-layer,
+      .arqup-preloader-bg,
+      .arqup-preloader-logo,
+      .arqup-loader-bar,
+      .modal-backdrop.open .modal-animated-card,
+      .service-bg-media {
+        animation: none;
+        transition: none;
+      }
+      .hero-anim-item,
+      .reveal-arqup,
+      .modal-backdrop,
+      .modal-window {
+        transition: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .location-layout {
+        grid-template-columns: 1fr;
+      }
+      .active-projects-stack {
+        grid-template-columns: 1fr;
+      }
+      .project-card-side .project-media-wrap {
+        height: 44vh;
+        min-height: 260px;
+      }
+      .hero-logo {
+        max-width: 240px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      :root {
+        --header-height: 92px;
+      }
+      nav {
+        gap: 0.8rem;
+      }
+      nav a,
+      .nav-link-btn {
+        font-size: 0.84rem;
+      }
+      .brand-logo {
+        height: 40px;
+        max-width: 120px;
+      }
+      .hero-logo-transparent {
+        max-width: 220px;
+      }
+      .hero-logo {
+        max-width: 205px;
+      }
+      .arqup-preloader-logo {
+        max-width: 235px;
+        max-height: 150px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Preloader arquitectónico (4 segundos) con logotipo y descripción breve -->
+  <div class="arqup-preloader" id="arqupPreloader" aria-hidden="true">
+    <div class="arqup-preloader-bg"></div>
+    <div class="arqup-preloader-content">
+      <img src="img/logo%20nuevo.png" alt="Logo" class="arqup-preloader-logo" />
+      <div class="arqup-preloader-caption">Diseñamos y construimos</div>
+      <div class="arqup-loader-wrapper">
+        <div class="arqup-loader-track">
+          <div class="arqup-loader-bar" id="arqupLoaderBar"></div>
+        </div>
+        <div class="arqup-loader-ticks">
+          <span>00</span>
+          <span>100%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="nav-container">
+      <a href="#inicio" class="brand" onclick="cerrarModal()">
+        <img src="img/logo%20nuevo.png" alt="Logo JCATORCENO Empresa Constructora" class="brand-logo" />
+        <span>JCATORCENO.</span>
+      </a>
+      <nav id="mainNav">
+        <a href="#inicio" onclick="cerrarModal()">Inicio</a>
+        <button class="nav-link-btn" type="button" data-tab="servicios" onclick="abrirVentanaServicios()">Servicios</button>
+        <button class="nav-link-btn" type="button" data-tab="experiencia" onclick="abrirVentanaExperiencia()">Experiencia</button>
+        <button class="nav-link-btn" type="button" data-tab="personal" onclick="abrirVentanaPersonal()">Equipo</button>
+        <button class="nav-link-btn" type="button" data-tab="obras" onclick="abrirVentanaObras()">Obras</button>
+        <button class="nav-link-btn" type="button" data-tab="ubicacion" onclick="abrirVentanaUbicacion()">Ubicación</button>
+        <button class="btn btn-subtle" type="button" onclick="abrirCotizacion('Consulta general')">Cotizar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <div class="hero">
+      <div class="hero-bg-layer" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="hero-content">
+          <span class="eyebrow hero-anim-item">Ingeniería y Construcción</span>
+          <h1 class="hero-anim-item delay-1">Construimos obras sólidas, funcionales y a tiempo.</h1>
+          <p class="hero-anim-item delay-2">Ejecución de obras civiles, edificaciones, supervisión técnica y presupuesto con control de calidad en cada etapa.</p>
+          <div class="hero-actions hero-anim-item delay-3">
+            <button class="btn btn-primary" type="button" onclick="abrirCotizacion('Solicitud de cotización')">Solicitar cotización</button>
+            <button class="btn btn-outline" type="button" onclick="abrirVentanaExperiencia()">Ver experiencia</button>
+            <button class="btn btn-outline" type="button" onclick="abrirVentanaObras()">Ver proyectos</button>
+          </div>
+          <div class="hero-socials hero-anim-item delay-4" aria-label="Redes sociales">
+            <span>Canales</span>
+            <a class="social-link" href="https://facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.7v3.2h2.8V22h3z"/></svg>
+            </a>
+            <a class="social-link" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 6.8a4.8 4.8 0 0 1-3-1.1V15a6.2 6.2 0 1 1-5.3-6.1v3.2a3 3 0 1 0 2.1 2.9V2h3.2a4.8 4.8 0 0 0 4.8 4.8v3a7.8 7.8 0 0 1-1.8-.2V6.8z"/></svg>
+            </a>
+            <a class="social-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm8.2 2H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4zm-4 3.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 0 1 12 7.5zm0 2A2.5 2.5 0 1 0 14.5 12 2.5 2.5 0 0 0 12 9.5zm5.8-2.6a1.1 1.1 0 1 1-1.1 1.1 1.1 1.1 0 0 1 1.1-1.1z"/></svg>
+            </a>
+            <a class="social-link" id="enlaceWhatsappSocial" href="https://wa.me/59161844474" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp +591 61844474">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.7 16.8L2.3 22l5.4-1.4A11 11 0 1 0 20.5 3.5zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-3.2.8.9-3.1-.2-.3A9 9 0 1 1 12 20.5zm5-6.7c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2l-.6.8c-.2.2-.4.2-.7.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.5.1-.6l.4-.5.2-.4c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.4-.4-.7-.4h-.6c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3 0-.1-.2-.2-.5-.3z"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="hero-logo-transparent hero-anim-item delay-2">
+          <img src="img/logo%20nuevo.png" alt="JCATORCENO Empresa Constructora" class="hero-logo" />
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="reveal-arqup">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>JCATORCENO.</strong>
+        <span>Pagador y Santa Bárbara · Oruro, Bolivia</span>
+      </div>
+      <div>
+        <button class="link-btn" type="button" onclick="abrirVentanaUbicacion()">Ver ubicación en mapa →</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- PLANTILLA 1: SERVICIOS -->
+  <template id="plantillaVentanaServicios">
+    <p style="color:#9aa3b2;font-size:0.92rem;margin-bottom:1.5rem;">
+      Soluciones integrales desde la planificación hasta la entrega de obra.
+    </p>
+    <div class="grid-3">
+      <article class="card service-bg-card modal-animated-card reveal-arqup" style="animation-delay:0.05s;">
+        <div class="service-bg-media" style="background-image:url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=900&q=80');" aria-hidden="true"></div>
+        <div class="service-bg-content">
+          <div>
+            <h3>Construcción y Edificación</h3>
+            <p>Obra gruesa, acabados, ampliaciones y edificaciones residenciales o comerciales.</p>
+          </div>
+          <button class="link-btn" type="button" onclick="abrirCotizacion('Construcción y Edificación')">Cotizar servicio →</button>
+        </div>
+      </article>
+
+      <article class="card service-bg-card modal-animated-card reveal-arqup" style="animation-delay:0.14s;">
+        <div class="service-bg-media" style="background-image:url('https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80');" aria-hidden="true"></div>
+        <div class="service-bg-content">
+          <div>
+            <h3>Presupuestos y Cronogramas</h3>
+            <p>Análisis de precios unitarios, cómputos métricos y programación de avance de obra.</p>
+          </div>
+          <button class="link-btn" type="button" onclick="abrirCotizacion('Presupuestos y Cronogramas')">Cotizar servicio →</button>
+        </div>
+      </article>
+
+      <article class="card service-bg-card modal-animated-card reveal-arqup" style="animation-delay:0.23s;">
+        <div class="service-bg-media" style="background-image:url('https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=900&q=80');" aria-hidden="true"></div>
+        <div class="service-bg-content">
+          <div>
+            <h3>Supervisión y Fiscalización</h3>
+            <p>Control técnico en obra, verificación de materiales y cumplimiento de normativas.</p>
+          </div>
+          <button class="link-btn" type="button" onclick="abrirCotizacion('Supervisión y Fiscalización')">Cotizar servicio →</button>
+        </div>
+      </article>
+    </div>
+  </template>
+
+  <!-- PLANTILLA 2: EXPERIENCIA -->
+  <template id="plantillaVentanaExperiencia">
+    <p style="color:#9aa3b2;font-size:0.92rem;margin-bottom:1.5rem;">
+      Ejecución de obras, presupuestos y control técnico en campo.
+    </p>
+    <div class="stats-grid modal-animated-card reveal-arqup">
+      <div class="stat-box">
+        <div class="stat-value">+15 obras</div>
+        <div class="stat-label">Proyectos ejecutados, supervisados o presupuestados</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">100%</div>
+        <div class="stat-label">Control de partidas, cómputos y cronogramas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">BIM + APU</div>
+        <div class="stat-label">Modelado técnico, precios unitarios y seguimiento</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">Oruro / Bolivia</div>
+        <div class="stat-label">Cobertura local y proyectos regionales</div>
+      </div>
+    </div>
+    <div class="grid-3">
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.08s;">
+        <div>
+          <span class="card-kicker">Experiencia General</span>
+          <h3>Edificación y Obras Civiles</h3>
+          <p>Ejecución y seguimiento de estructuras de hormigón armado, albañilería, cubiertas, instalaciones y acabados en edificaciones.</p>
+          <div class="meta-list">
+            <div><strong>Entregables:</strong> Planillas de avance, actas y respaldo de obra.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirExperiencia(
+          'Experiencia General · Edificación y Obras Civiles',
+          'Ejecución, planificación y control técnico en obra gruesa y acabados.',
+          'Incluye coordinación de frentes de trabajo, verificación de materiales, control de calidad en hormigones y cumplimiento de plazos contractuales.'
+        )">Ver detalle →</button>
+      </article>
+
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.16s;">
+        <div>
+          <span class="card-kicker">Experiencia Específica</span>
+          <h3>Presupuestos, APU y Cronogramas</h3>
+          <p>Elaboración de cómputos métricos, análisis de precios unitarios (APUs), rendimientos y rutas críticas de programación.</p>
+          <div class="meta-list">
+            <div><strong>Entregables:</strong> Presupuesto base, curva de avance y cronograma.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirExperiencia(
+          'Experiencia Específica · Presupuestos, APU y Cronogramas',
+          'Cómputos métricos, precios unitarios y programación de obra.',
+          'Desglose preciso de materiales, mano de obra, equipo y herramientas con seguimiento de hitos y control de costos.'
+        )">Ver detalle →</button>
+      </article>
+
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.24s;">
+        <div>
+          <span class="card-kicker">Control Técnico</span>
+          <h3>Supervisión y Documentación Técnica</h3>
+          <p>Fiscalización de avances, revisión de planos, informes de inspección en sitio y ordenamiento de documentación de respaldo.</p>
+          <div class="meta-list">
+            <div><strong>Entregables:</strong> Informes de obra, observaciones y carpetas técnicas.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirExperiencia(
+          'Control Técnico · Supervisión y Documentación',
+          'Inspección en obra, verificación normativa y respaldo documental.',
+          'Revisión periódica en sitio, registro fotográfico y técnico de avances, y preparación ordenada de antecedentes y certificados.'
+        )">Ver detalle →</button>
+      </article>
+    </div>
+  </template>
+
+  <!-- PLANTILLA 3: PERSONAL CLAVE -->
+  <template id="plantillaVentanaPersonal">
+    <p style="color:#9aa3b2;font-size:0.92rem;margin-bottom:1.5rem;">
+      Equipo responsable de la gestión contable, dirección de obra, arquitectura, BIM y presupuestos.
+    </p>
+    <div class="grid-3">
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.06s;">
+        <div>
+          <div class="member-header">
+            <img class="avatar-bubble" src="img/EVE.jpeg" onerror="this.onerror=null;this.src='img/eve.jpg';" alt="Lic. Evelyn Arias Limachi - Contadora" />
+            <div>
+              <span class="card-kicker" style="margin-bottom:0.15rem;">Contabilidad y Finanzas</span>
+              <h3>Lic. Evelyn Arias Limachi</h3>
+              <p style="font-weight:600;color:#e5e7eb;font-size:0.88rem;">Contadora</p>
+            </div>
+          </div>
+          <p>Gestión contable, financiera y administrativa aplicada a proyectos de construcción, rendiciones, costos y documentación de respaldo.</p>
+          <div class="meta-list">
+            <div><strong>Cargo:</strong> Contadora</div>
+            <div><strong>Enfoque:</strong> Control contable, finanzas y respaldos.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirPersonal(
+          'Contabilidad y Gestión Financiera',
+          'Lic. Evelyn Arias Limachi — Contadora',
+          'Gestión contable, control financiero, rendiciones de cuentas, revisión de costos y respaldo documental.',
+          'Asegura orden contable, claridad financiera y respaldo sólido en la administración de cada proyecto.'
+        )">Ver perfil →</button>
+      </article>
+
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.15s;">
+        <div>
+          <span class="card-kicker">Dirección Técnica y Ejecución</span>
+          <h3>Arq. Jaime Catorceno Callapa</h3>
+          <p>Dirección técnica de obra, planificación constructiva, control de calidad en campo y supervisión de ejecución.</p>
+          <div class="meta-list">
+            <div><strong>Cargo:</strong> Arquitecto</div>
+            <div><strong>Enfoque:</strong> Ejecución de obra, supervisión y calidad.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirPersonal(
+          'Dirección Técnica y Ejecución de Obra',
+          'Arq. Jaime Catorceno Callapa — Arquitecto',
+          'Dirección en obra, control constructivo, verificación de partidas, materiales y cumplimiento de plazos.',
+          'Garantiza solidez constructiva, coordinación en campo y cumplimiento técnico en cada etapa de la obra.'
+        )">Ver perfil →</button>
+      </article>
+
+      <article class="card modal-animated-card reveal-arqup" style="animation-delay:0.24s;">
+        <div>
+          <span class="card-kicker">Diseño, BIM, APU y Cronogramas</span>
+          <h3>Arq. Israel Calani Ramírez</h3>
+          <p>Desarrollo de proyectos arquitectónicos, modelado BIM, cómputos métricos, análisis de precios unitarios (APUs) y cronogramas.</p>
+          <div class="meta-list">
+            <div><strong>Cargo:</strong> Arquitecto</div>
+            <div><strong>Enfoque:</strong> Proyecto arquitectónico, BIM, APU y planificación.</div>
+          </div>
+        </div>
+        <button class="link-btn" type="button" onclick="abrirPersonal(
+          'Diseño Arquitectónico, BIM, Presupuestos y Cronogramas',
+          'Arq. Israel Calani Ramírez — Arquitecto',
+          'Diseño arquitectónico, modelado BIM, cómputos métricos, análisis de precios unitarios (APUs) y programación de obra.',
+          'Integra precisión geométrica, detalle constructivo, presupuestos transparentes y control de tiempos.'
+        )">Ver perfil →</button>
+      </article>
+    </div>
+  </template>
+
+  <!-- PLANTILLA 4: OBRAS -->
+  <template id="plantillaVentanaObras">
+    <div class="subblock modal-animated-card reveal-arqup" id="proyectos-en-ejecucion">
+      <div class="subblock-header">
+        <h3>Proyectos en ejecución</h3>
+        <span class="subblock-meta">En obra actualmente</span>
+      </div>
+      <div class="active-projects-stack">
+        <article class="card project-card-side modal-animated-card" style="animation-delay:0.06s;">
+          <div class="project-top-info">
+            <span class="card-kicker">En ejecución · Llave en Mano</span>
+            <h3>CONSTRUCCION COLEGIO DE ENFERMERAS DE ORURO</h3>
+            <p>Contrato de conclusión de obra bajo modalidad "Llave en Mano".</p>
+          </div>
+          <div class="project-media-wrap">
+            <img class="project-thumb" src="img/obras/COLEGIO.JPG" alt="CONSTRUCCION COLEGIO DE ENFERMERAS DE ORURO" />
+          </div>
+          <div class="project-footer-side">
+            <div class="project-footer-meta">
+              <strong>Cliente:</strong> COLEGIO DE ENFERMERAS ORURO · <strong>23/09/2026</strong>
+            </div>
+            <button class="link-btn" type="button" onclick="abrirObra(
+              'CONSTRUCCION COLEGIO DE ENFERMERAS DE ORURO',
+              'Frente al Coliseo de la Normal · Calle Corneta Mamani y Av. del Maestro, Oruro, Bolivia',
+              'Contrato de Conclusión de Obra · Modalidad Llave en Mano',
+              'En ejecución',
+              '',
+              'COLEGIO DE ENFERMERAS ORURO',
+              '23/09/2026',
+              'Contrato de conclusión de obra modalidad Llave en Mano ubicado frente al coliseo de la Normal (Calle Corneta Mamani y Av. del Maestro, Oruro).',
+              'img/obras/COLEGIO.JPG'
+            )">Ver ficha de obra →</button>
+          </div>
+        </article>
+
+        <article class="card project-card-side modal-animated-card" style="animation-delay:0.14s;">
+          <div class="project-top-info">
+            <span class="card-kicker">En ejecución · Obra Gruesa</span>
+            <h3>CONSTRUCCION DE VIVIENDA UNIFAMILIAR, FAMILIA ONOFRE, OBRA GRUESA</h3>
+            <p>Contrato privado de construcción de vivienda unifamiliar a precio cerrado (suma alzada).</p>
+          </div>
+          <div class="project-media-wrap">
+            <img class="project-thumb" src="img/obras/ONOFRE.jpeg" alt="CONSTRUCCION DE VIVIENDA UNIFAMILIAR, FAMILIA ONOFRE, OBRA GRUESA" />
+          </div>
+          <div class="project-footer-side">
+            <div class="project-footer-meta">
+              <strong>Cliente:</strong> DAVID ONOFRE FELIPE y NORMA PACO JACINTO DE ONOFRE · <strong>22/08/2026</strong>
+            </div>
+            <button class="link-btn" type="button" onclick="abrirObra(
+              'CONSTRUCCION DE VIVIENDA UNIFAMILIAR, FAMILIA ONOFRE, OBRA GRUESA',
+              'Oruro, Bolivia',
+              'Construcción de Vivienda Unifamiliar · Obra Gruesa (Precio Cerrado / Suma Alzada)',
+              'En ejecución',
+              '',
+              'DAVID ONOFRE FELIPE y NORMA PACO JACINTO DE ONOFRE',
+              '22/08/2026',
+              'Contrato privado de construcción de vivienda unifamiliar, Familia Onofre, obra gruesa a precio cerrado (suma alzada) de fecha 22/08/2026, certificado en Notaría de Fe Pública N° 7 de Oruro (trámite notarial N° 307/2026, fecha de certificación 25/08/2026).',
+              'img/obras/ONOFRE.jpeg'
+            )">Ver ficha de obra →</button>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="subblock modal-animated-card reveal-arqup" style="animation-delay:0.18s;" id="proyectos-ejecutados">
+      <div class="subblock-header">
+        <h3>Proyectos ejecutados</h3>
+        <span class="subblock-meta">Concluidos y entregados</span>
+      </div>
+      <div class="grid-3">
+        <article class="card project-card">
+          <div class="project-media-wrap">
+            <img class="project-thumb" id="imgParqueIndustrial" src="img/obras/PARQUE1.png" alt="Proyecto de Preinversión Parque Industrial Oruro Toledo" />
+          </div>
+          <div class="project-body">
+            <div>
+              <span class="card-kicker">Ejecutado · Preinversión</span>
+              <h3>PROYECTO DE PREINVERSIÓN PARQUE INDUSTRIAL ORURO TOLEDO</h3>
+              <p>Estudios técnicos, diseño urbano-industrial, planificación espacial y propuesta de infraestructura para el Parque Industrial Oruro – Toledo.</p>
+              <div class="project-gallery-switch" role="group" aria-label="Vistas del Parque Industrial">
+                <button class="gallery-pill active" id="btnParque1" type="button" onclick="cambiarFotoParque('img/obras/PARQUE1.png', 'btnParque1', 'btnParque2')">PARQUE1</button>
+                <button class="gallery-pill" id="btnParque2" type="button" onclick="cambiarFotoParque('img/obras/PARQUE2.png', 'btnParque2', 'btnParque1')">PARQUE2</button>
+              </div>
+            </div>
+            <button class="link-btn" type="button" onclick="abrirObra(
+              'PROYECTO DE PREINVERSIÓN PARQUE INDUSTRIAL ORURO TOLEDO',
+              'Sector Oruro – Toledo, Oruro, Bolivia',
+              'Estudio de Preinversión · Planificación y Diseño de Parque Industrial',
+              'Ejecutado',
+              '',
+              'Proyecto de Preinversión Parque Industrial Oruro Toledo',
+              'Concluido',
+              'Proyecto de preinversión desarrollado para el Parque Industrial Oruro – Toledo, abarcando organización espacial, implantación industrial, accesos, áreas verdes y criterios técnicos de infraestructura.',
+              'img/obras/PARQUE1.png',
+              'img/obras/PARQUE2.png'
+            )">Ver ficha de obra →</button>
+          </div>
+        </article>
+
+        <article class="card project-card">
+          <div class="project-media-wrap">
+            <img class="project-thumb" src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80" alt="Vivienda Unifamiliar Contemporánea" />
+          </div>
+          <div class="project-body">
+            <div>
+              <span class="card-kicker">Ejecutado</span>
+              <h3>Vivienda Unifamiliar Contemporánea</h3>
+              <p>Obra gruesa, instalaciones, acabados interiores y entrega conforme a presupuesto.</p>
+            </div>
+            <button class="link-btn" type="button" onclick="abrirObra(
+              'Vivienda Unifamiliar Contemporánea',
+              'Sector Residencial · Oruro',
+              'Construcción Integral',
+              'Ejecutado',
+              '',
+              'Cliente privado',
+              'Entregado',
+              'Proyecto completado desde cimentación hasta terminaciones, con control de costos y cierre documentado.',
+              'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'
+            )">Ver ficha de obra →</button>
+          </div>
+        </article>
+
+        <article class="card project-card">
+          <div class="project-media-wrap">
+            <img class="project-thumb" src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80" alt="Centro Logístico y Oficinas" />
+          </div>
+          <div class="project-body">
+            <div>
+              <span class="card-kicker">Ejecutado</span>
+              <h3>Centro Logístico y Oficinas</h3>
+              <p>Cómputos métricos, presupuesto detallado, ejecución y cierre de obra.</p>
+            </div>
+            <button class="link-btn" type="button" onclick="abrirObra(
+              'Centro Logístico y Oficinas',
+              'Zona Industrial · Oruro',
+              'Presupuestos y Fiscalización',
+              'Ejecutado',
+              '',
+              'Cliente corporativo',
+              'Entregado',
+              'Cumplimiento de especificaciones técnicas, control de partidas y entrega final verificada.',
+              'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80'
+            )">Ver ficha de obra →</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </template>
+
+  <!-- PLANTILLA 5: UBICACIÓN -->
+  <template id="plantillaVentanaUbicacion">
+    <p style="color:#9aa3b2;font-size:0.92rem;margin-bottom:1.5rem;">
+      Referencia geográfica y vista satelital en la ciudad de Oruro.
+    </p>
+    <div class="location-layout modal-animated-card reveal-arqup">
+      <div class="map-card">
+        <div class="map-toolbar">
+          <span class="map-mode-label" id="etiquetaMapa">Vista satelital · Oruro (Pagador y Santa Bárbara)</span>
+          <div class="map-toggle-group" role="group" aria-label="Tipo de mapa">
+            <button class="map-tab active" id="btnSatelite" type="button" onclick="cambiarCapaMapa('satelite')">Satélite</button>
+            <button class="map-tab" id="btnCalles" type="button" onclick="cambiarCapaMapa('calles')">Callejero</button>
+          </div>
+        </div>
+        <div id="mapaSatelitalModal" aria-label="Mapa satelital de Pagador y Santa Bárbara, Oruro"></div>
+      </div>
+
+      <aside class="location-info">
+        <div>
+          <span class="card-kicker">Dirección y Referencia</span>
+          <h3>JCATORCENO. Ingeniería y Construcción</h3>
+          <div class="location-address-box">
+            <strong>Pagador y Santa Bárbara</strong>
+            <span>Oruro, Bolivia</span>
+          </div>
+          <p>Atención y coordinación de obras civiles, presupuestos, cómputos métricos y supervisión técnica en Oruro y zonas aledañas.</p>
+          <div class="meta-list">
+            <div><strong>Sector:</strong> Pagador y Santa Bárbara</div>
+            <div><strong>Ciudad / País:</strong> Oruro, Bolivia</div>
+            <div><strong>Enlace:</strong> <a href="https://maps.app.goo.gl/sZB2cbgdwYjze1xb9" target="_blank" rel="noopener noreferrer">https://maps.app.goo.gl/sZB2cbgdwYjze1xb9</a></div>
+          </div>
+        </div>
+
+        <div class="location-actions">
+          <a class="btn btn-primary" href="https://maps.app.goo.gl/sZB2cbgdwYjze1xb9" target="_blank" rel="noopener noreferrer">
+            Abrir en Google Maps
+          </a>
+          <button class="btn btn-outline" type="button" onclick="abrirCotizacion('Consulta general · Pagador y Santa Bárbara, Oruro')">
+            Coordinar visita o cotización
+          </button>
+        </div>
+      </aside>
+    </div>
+  </template>
+
+  <!-- Ventana Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="cerrarAlFondo(event)">
+    <div class="modal-window" id="modalWindow" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Ventana</h3>
+        <button class="close-btn" type="button" onclick="cerrarModal()" aria-label="Cerrar">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const WHATSAPP_NUMERO = '59161844474';
+    document.getElementById('enlaceWhatsappSocial').href = `https://wa.me/${WHATSAPP_NUMERO}`;
+
+    /* Asegurar visibilidad y adecuación del logo al cambiar de pestaña */
+    function asegurarLogoVisible() {
+      document.querySelectorAll('.brand-logo, .hero-logo, .arqup-preloader-logo').forEach((img) => {
+        img.style.display = 'block';
+        img.style.opacity = '1';
+        img.style.visibility = 'visible';
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        asegurarLogoVisible();
+        if (mapa) {
+          setTimeout(() => mapa.invalidateSize(), 100);
+        }
+      }
+    });
+
+    window.addEventListener('focus', asegurarLogoVisible);
+    window.addEventListener('resize', asegurarLogoVisible);
+
+    /* Animación de entrada al cargar la página (4 segundos) */
+    function activarAnimacionesVisibles(root = document) {
+      const elementos = root.querySelectorAll('.reveal-arqup');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry, idx) => {
+            if (entry.isIntersecting) {
+              setTimeout(() => {
+                entry.target.classList.add('is-visible');
+              }, Math.min(idx * 90, 300));
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+
+        elementos.forEach((el) => observer.observe(el));
+      } else {
+        elementos.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      if (root !== document) {
+        elementos.forEach((el, i) => {
+          setTimeout(() => el.classList.add('is-visible'), i * 95);
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      asegurarLogoVisible();
+      activarAnimacionesVisibles(document);
+
+      const preloader = document.getElementById('arqupPreloader');
+      requestAnimationFrame(() => {
+        if (preloader) preloader.classList.add('charging');
+      });
+
+      setTimeout(() => {
+        if (preloader) preloader.classList.add('done');
+        document.body.classList.add('page-loaded');
+        asegurarLogoVisible();
+      }, 4000);
+    });
+
+    const backdrop = document.getElementById('modalBackdrop');
+    const modalWindow = document.getElementById('modalWindow');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+
+    const coordsOruro = [-17.9703, -67.1123];
+    let mapa, capaSatelite, capaCalles, capaActiva = 'satelite';
+
+    function marcarPestanaActiva(tabName) {
+      document.querySelectorAll('#mainNav .nav-link-btn').forEach((btn) => {
+        btn.classList.toggle('active-tab', Boolean(tabName) && btn.dataset.tab === tabName);
+      });
+    }
+
+    function destruirMapaSiExiste() {
+      if (mapa) {
+        mapa.remove();
+        mapa = null;
+      }
+    }
+
+    function inicializarMapaModal() {
+      destruirMapaSiExiste();
+      const contenedor = document.getElementById('mapaSatelitalModal');
+      if (!contenedor || typeof L === 'undefined') return;
+
+      mapa = L.map('mapaSatelitalModal', {
+        center: coordsOruro,
+        zoom: 16
+      });
+
+      capaSatelite = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 19,
+          attribution: 'Tiles &copy; Esri'
+        }
+      );
+
+      capaCalles = L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }
+      );
+
+      if (capaActiva === 'calles') {
+        capaCalles.addTo(mapa);
+      } else {
+        capaSatelite.addTo(mapa);
+      }
+
+      L.marker(coordsOruro)
+        .addTo(mapa)
+        .bindPopup('<strong>JCATORCENO.</strong><br>Pagador y Santa Bárbara<br>Oruro, Bolivia')
+        .openPopup();
+
+      setTimeout(() => {
+        if (mapa) mapa.invalidateSize();
+      }, 80);
+    }
+
+    function abrirModal(titulo, contenidoHtml, amplia = false, esUbicacion = false, tabActiva = null) {
+      if (!esUbicacion) {
+        destruirMapaSiExiste();
+      }
+      marcarPestanaActiva(tabActiva);
+
+      const yaAbierto = backdrop.classList.contains('open');
+      modalWindow.classList.toggle('modal-seccion-wide', amplia);
+      modalTitle.textContent = titulo;
+      modalBody.innerHTML = contenidoHtml;
+
+      if (yaAbierto) {
+        modalWindow.style.opacity = '0';
+        modalWindow.style.transform = 'translateY(14px) scale(0.98)';
+        requestAnimationFrame(() => {
+          modalWindow.style.opacity = '';
+          modalWindow.style.transform = '';
+        });
+      }
+
+      backdrop.classList.add('open');
+      modalWindow.scrollTop = 0;
+      activarAnimacionesVisibles(modalBody);
+      asegurarLogoVisible();
+
+      if (esUbicacion) {
+        inicializarMapaModal();
+      }
+    }
+
+    function abrirVentanaServicios() {
+      const tpl = document.getElementById('plantillaVentanaServicios');
+      if (tpl) abrirModal('Servicios', tpl.innerHTML, true, false, 'servicios');
+    }
+
+    function abrirVentanaExperiencia() {
+      const tpl = document.getElementById('plantillaVentanaExperiencia');
+      if (tpl) abrirModal('Experiencia de la empresa', tpl.innerHTML, true, false, 'experiencia');
+    }
+
+    function abrirVentanaPersonal() {
+      const tpl = document.getElementById('plantillaVentanaPersonal');
+      if (tpl) abrirModal('Personal clave de la empresa', tpl.innerHTML, true, false, 'personal');
+    }
+
+    function abrirVentanaObras() {
+      const tpl = document.getElementById('plantillaVentanaObras');
+      if (tpl) abrirModal('Obras de la empresa', tpl.innerHTML, true, false, 'obras');
+    }
+
+    function abrirVentanaUbicacion() {
+      const tpl = document.getElementById('plantillaVentanaUbicacion');
+      if (tpl) abrirModal('Ubicación', tpl.innerHTML, true, true, 'ubicacion');
+    }
+
+    function cerrarModal() {
+      destruirMapaSiExiste();
+      marcarPestanaActiva(null);
+      backdrop.classList.remove('open');
+      modalWindow.classList.remove('modal-seccion-wide');
+      asegurarLogoVisible();
+    }
+
+    function cerrarAlFondo(event) {
+      if (event.target === backdrop) {
+        cerrarModal();
+      }
+    }
+
+    function cambiarFotoParque(rutaImg, activoId, inactivoId) {
+      const img = document.getElementById('imgParqueIndustrial');
+      const btnActivo = document.getElementById(activoId);
+      const btnInactivo = document.getElementById(inactivoId);
+      if (img) img.src = rutaImg;
+      if (btnActivo) btnActivo.classList.add('active');
+      if (btnInactivo) btnInactivo.classList.remove('active');
+    }
+
+    function abrirCotizacion(servicioPreseleccionado) {
+      abrirModal('Solicitar cotización', `
+        <form onsubmit="enviarCotizacion(event)" class="modal-animated-card">
+          <div class="form-group">
+            <label for="nombre">Nombre o empresa</label>
+            <input id="nombre" type="text" required placeholder="Ej. Constructora / Cliente" />
+          </div>
+          <div class="form-group">
+            <label for="telefono">Teléfono o WhatsApp</label>
+            <input id="telefono" type="text" required placeholder="Ej. +591 ..." />
+          </div>
+          <div class="form-group">
+            <label for="servicio">Servicio de interés</label>
+            <select id="servicio">
+              <option ${servicioPreseleccionado === 'Construcción y Edificación' ? 'selected' : ''}>Construcción y Edificación</option>
+              <option ${servicioPreseleccionado === 'Presupuestos y Cronogramas' ? 'selected' : ''}>Presupuestos y Cronogramas</option>
+              <option ${servicioPreseleccionado === 'Supervisión y Fiscalización' ? 'selected' : ''}>Supervisión y Fiscalización</option>
+              <option ${!['Construcción y Edificación','Presupuestos y Cronogramas','Supervisión y Fiscalización'].includes(servicioPreseleccionado) ? 'selected' : ''}>Consulta general</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="detalle">Detalles del proyecto</label>
+            <textarea id="detalle" rows="3" placeholder="Ubicación, metros cuadrados aproximados o plazos..."></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit" style="width:100%;">Enviar solicitud por WhatsApp</button>
+        </form>
+      `, false, false, null);
+    }
+
+    function enviarCotizacion(e) {
+      e.preventDefault();
+      const nombre = document.getElementById('nombre').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
+      const servicio = document.getElementById('servicio').value.trim();
+      const detalle = document.getElementById('detalle').value.trim();
+
+      const texto = [
+        'Hola JCATORCENO., quiero solicitar una cotización:',
+        `• Nombre/Empresa: ${nombre}`,
+        `• Teléfono: ${telefono}`,
+        `• Servicio: ${servicio}`,
+        detalle ? `• Detalles: ${detalle}` : ''
+      ].filter(Boolean).join('\n');
+
+      const urlWhatsApp = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
+      window.open(urlWhatsApp, '_blank', 'noopener,noreferrer');
+
+      modalBody.innerHTML = `
+        <p style="margin-bottom:1rem;">Se abrió WhatsApp con tu mensaje listo para enviar al <strong>+591 61844474</strong>. Si no se abrió automáticamente, haz clic en el botón de abajo:</p>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <a class="btn btn-primary" href="${urlWhatsApp}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+          <button class="btn btn-subtle" type="button" onclick="cerrarModal()">Cerrar ventana</button>
+        </div>
+      `;
+    }
+
+    function abrirExperiencia(titulo, resumen, detalle) {
+      abrirModal(titulo, `
+        <div class="modal-animated-card">
+          <p style="font-weight:600;margin-bottom:0.6rem;">${resumen}</p>
+          <p style="color:#9aa3b2;margin-bottom:1.25rem;">${detalle}</p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button class="btn btn-primary" type="button" onclick="abrirCotizacion('Presupuestos y Cronogramas')">Solicitar cotización</button>
+            <button class="btn btn-subtle" type="button" onclick="cerrarModal()">Cerrar</button>
+          </div>
+        </div>
+      `, false, false, 'experiencia');
+    }
+
+    function abrirPersonal(area, cargo, funciones, aporte) {
+      abrirModal(cargo, `
+        <div class="modal-animated-card">
+          <p style="color:#fbbf24;font-weight:600;font-size:0.9rem;margin-bottom:0.65rem;">Área: ${area}</p>
+          <p style="margin-bottom:0.75rem;"><strong>Funciones principales:</strong> ${funciones}</p>
+          <p style="color:#9aa3b2;margin-bottom:1.25rem;">${aporte}</p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button class="btn btn-primary" type="button" onclick="abrirCotizacion('Supervisión y Fiscalización')">Consultar disponibilidad</button>
+            <button class="btn btn-subtle" type="button" onclick="cerrarModal()">Cerrar</button>
+          </div>
+        </div>
+      `, false, false, 'personal');
+    }
+
+    function abrirObra(titulo, ubicacion, alcance, estado, monto, cliente, fecha, descripcion, imagenPrincipal = '', imagenSecundaria = '') {
+      const filaMonto = monto ? `<p style="color:#e5e7eb;font-size:0.88rem;margin-bottom:0.35rem;"><strong>Monto del contrato:</strong> ${monto}</p>` : '';
+      const bloqueImagenes = imagenPrincipal ? `
+        <div style="display:grid;grid-template-columns:${imagenSecundaria ? 'repeat(2, minmax(0, 1fr))' : '1fr'};gap:0.75rem;margin-bottom:1rem;">
+          <img src="${imagenPrincipal}" alt="${titulo}" style="width:100%;height:210px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.12);" />
+          ${imagenSecundaria ? `<img src="${imagenSecundaria}" alt="${titulo} vista 2" style="width:100%;height:210px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.12);" />` : ''}
+        </div>
+      ` : '';
+
+      abrirModal(titulo, `
+        <div class="modal-animated-card">
+          ${bloqueImagenes}
+          <p style="color:#fbbf24;font-weight:600;font-size:0.85rem;margin-bottom:0.5rem;">Estado: ${estado} · Fecha: ${fecha}</p>
+          <p style="color:#e5e7eb;font-size:0.88rem;margin-bottom:0.35rem;"><strong>Cliente:</strong> ${cliente}</p>
+          ${filaMonto}
+          <p style="color:#9aa3b2;font-size:0.88rem;margin-bottom:0.85rem;"><strong>Ubicación:</strong> ${ubicacion} · <strong>Alcance:</strong> ${alcance}</p>
+          <p style="margin-bottom:1.25rem;">${descripcion}</p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button class="btn btn-primary" type="button" onclick="abrirCotizacion('${alcance}')">Solicitar algo similar</button>
+            <button class="btn btn-subtle" type="button" onclick="cerrarModal()">Cerrar</button>
+          </div>
+        </div>
+      `, false, false, 'obras');
+    }
+
+    function cambiarCapaMapa(tipo) {
+      capaActiva = tipo;
+      const btnSat = document.getElementById('btnSatelite');
+      const btnCal = document.getElementById('btnCalles');
+      const etiqueta = document.getElementById('etiquetaMapa');
+
+      if (tipo === 'satelite') {
+        if (mapa && capaCalles && mapa.hasLayer(capaCalles)) mapa.removeLayer(capaCalles);
+        if (mapa && capaSatelite && !mapa.hasLayer(capaSatelite)) mapa.addLayer(capaSatelite);
+        if (btnSat) btnSat.classList.add('active');
+        if (btnCal) btnCal.classList.remove('active');
+        if (etiqueta) etiqueta.textContent = 'Vista satelital · Oruro (Pagador y Santa Bárbara)';
+      } else {
+        if (mapa && capaSatelite && mapa.hasLayer(capaSatelite)) mapa.removeLayer(capaSatelite);
+        if (mapa && capaCalles && !mapa.hasLayer(capaCalles)) mapa.addLayer(capaCalles);
+        if (btnCal) btnCal.classList.add('active');
+        if (btnSat) btnSat.classList.remove('active');
+        if (etiqueta) etiqueta.textContent = 'Vista callejero · Oruro (Pagador y Santa Bárbara)';
+      }
+    }
+  </script>
+</body>
+</html>
